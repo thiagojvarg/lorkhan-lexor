@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=lorkhanlexor
+Exec=lorkhanlexor
+Icon=lorkhanlexor
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false

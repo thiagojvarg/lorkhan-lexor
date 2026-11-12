@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "lorkhan-lexor": {
+      "type": "local",
+      "command": [
+        "./bin/lorkhanlexor",
+        "mcp"
+      ],
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Build outputs
+bin/
+frontend/dist/*
+!frontend/dist/index.html
+!frontend/dist/.gitkeep
+frontend/node_modules/
+.task/
+.wails/
+
+# Local configs / machine data
+opencode.json
+.commandcode/
+.env
+COMANDOS.md
+
+# Packaging artifacts
+build/linux/appimage/build/
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+build/ios/xcode/overlay.json
+build/ios/xcode/gen/
+build/android/overlay.json
+build/android/gen/
+
+# OS/editor
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/

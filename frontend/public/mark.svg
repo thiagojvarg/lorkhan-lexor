@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lorkhan Lexor">
+  <rect width="64" height="64" rx="12" fill="#1d1a16"/>
+  <rect x="4" y="4" width="56" height="56" rx="9" fill="none" stroke="#b4894a" stroke-width="1.5"/>
+  <path d="M18 17v26h11" fill="none" stroke="#efe6d6" stroke-width="3.4" stroke-linecap="square"/>
+  <path d="M28 22v21h11" fill="none" stroke="#b4894a" stroke-width="3.4" stroke-linecap="square"/>
+  <path d="M39 27v16h7" fill="none" stroke="#efe6d6" stroke-width="3.4" stroke-linecap="square" opacity="0"/>
+  <circle cx="46" cy="20" r="2.2" fill="#b4894a"/>
+</svg>

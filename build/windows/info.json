@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "1.0.0"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "1.0.0",
+			"CompanyName": "Lorkhan",
+			"FileDescription": "Lorkhan Lexor — plataforma de escritura y lectura literaria",
+			"LegalCopyright": "© 2026, Lorkhan",
+			"ProductName": "Lorkhan Lexor",
+			"Comments": "Lorkhan Lexor — ecosistema Lorkhan"
+		}
+	}
+}
