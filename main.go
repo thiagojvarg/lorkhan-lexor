@@ -111,8 +111,9 @@ func main() {
 	mainWindow = window
 
 	// The frontend flushes pending edits, then confirms with CompleteClose.
-	// If the frontend never answers, a safety timer closes the window anyway
-	// after a short delay.
+	// If the frontend does not confirm in time, reset the handshake so the
+	// user can retry closing after fixing any save issue instead of forcing a
+	// close that could lose unsaved changes.
 	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if closeState.Load() >= closeReady {
 			return // All pending work is done: allow the real close.
@@ -121,10 +122,8 @@ func main() {
 		if closeState.CompareAndSwap(closeIdle, closeFlushing) {
 			app.Event.Emit("app:flush", "close")
 			go func() {
-				time.Sleep(3 * time.Second)
-				if closeState.CompareAndSwap(closeFlushing, closeReady) {
-					window.Close()
-				}
+				time.Sleep(5 * time.Second)
+				closeState.CompareAndSwap(closeFlushing, closeIdle)
 			}()
 		}
 	})
@@ -156,7 +155,7 @@ func setupNativeMenu(app *application.App) {
 	helpMenu.Add("Acerca de Lorkhan Lexor").OnClick(func(ctx *application.Context) {
 		app.Dialog.Info().
 			SetTitle("Lorkhan Lexor").
-			SetMessage("Lorkhan Lexor 1.1.0 — ecosistema Lorkhan.\nEstudio de escritura y biblioteca de lectura, 100% local.").
+			SetMessage("Lorkhan Lexor 1.1.1 — ecosistema Lorkhan.\nEstudio de escritura y biblioteca de lectura, 100% local.").
 			Show()
 	})
 	app.Menu.SetApplicationMenu(menu)
