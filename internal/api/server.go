@@ -121,7 +121,7 @@ func loadOrCreateToken() (string, error) {
 		return "", err
 	}
 	tok := hex.EncodeToString(buf)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return "", err
 	}
 	if err := os.WriteFile(path, []byte(tok+"\n"), 0o600); err != nil {
@@ -218,7 +218,7 @@ func (s *Server) handleEstado(w http.ResponseWriter, _ *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"app":     "Lorkhan Lexor",
-		"version": "1.0.0",
+		"version": "1.1.0",
 		"novels":  stats.Novels,
 		"chapters": stats.Chapters,
 		"words":   stats.Words,
@@ -339,12 +339,16 @@ func (s *Server) handleUpdateChapter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Title   string `json:"title"`
-		Content string `json:"content"`
-		Format  string `json:"format"`
+		Title   *string `json:"title"`
+		Content *string `json:"content"`
+		Format  string  `json:"format"`
 	}
 	if err := decode(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "JSON inválido: "+err.Error())
+		return
+	}
+	if in.Content == nil {
+		writeErr(w, http.StatusBadRequest, "El contenido es obligatorio para actualizar un capítulo.")
 		return
 	}
 	current, err := s.novels.GetChapter(id)
@@ -352,11 +356,13 @@ func (s *Server) handleUpdateChapter(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, err.Error())
 		return
 	}
-	title := strings.TrimSpace(in.Title)
-	if title == "" {
-		title = current.Title
+	title := current.Title
+	if in.Title != nil {
+		if t := strings.TrimSpace(*in.Title); t != "" {
+			title = t
+		}
 	}
-	chapter, err := s.novels.UpdateChapter(id, title, convertContent(in.Content, in.Format))
+	chapter, err := s.novels.UpdateChapter(id, title, convertContent(*in.Content, in.Format))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

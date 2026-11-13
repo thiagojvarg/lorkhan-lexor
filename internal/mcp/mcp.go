@@ -61,7 +61,7 @@ func Run() error {
 		http:  &http.Client{Timeout: 15 * time.Second},
 	}
 	sc := bufio.NewScanner(os.Stdin)
-	sc.Buffer(make([]byte, 0, 1<<20), 1<<20)
+	sc.Buffer(make([]byte, 0, 1<<20), 8<<20)
 	for sc.Scan() {
 		line := bytes.TrimSpace(sc.Bytes())
 		if len(line) == 0 {
@@ -106,7 +106,7 @@ func (s *server) handle(req request) *response {
 		return ok(map[string]any{
 			"protocolVersion": params.ProtocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "lorkhan-lexor", "version": "1.0.0"},
+			"serverInfo":      map[string]any{"name": "lorkhan-lexor", "version": "1.1.0"},
 		})
 	case "notifications/initialized", "notifications/cancelled":
 		return nil
@@ -288,7 +288,7 @@ func tools() []tool {
 		mk("crear_novela", "Crea una novela. Requiere title.", `{"type":"object","properties":{"title":{"type":"string"},"author":{"type":"string"},"genre":{"type":"string"},"synopsis":{"type":"string"},"status":{"type":"string"}},"required":["title"]}`),
 		mk("obtener_novela", "Datos de una novela y su lista de capítulos (id, título, palabras).", `{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}`),
 		mk("obtener_capitulo", "Lee un capítulo: text (texto plano) y html.", `{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}`),
-		mk("escribir_capitulo", "novel_id+title+content crea capítulo nuevo; chapter_id+content reemplaza el contenido (format: text|html, por defecto text).", `{"type":"object","properties":{"novel_id":{"type":"integer"},"chapter_id":{"type":"integer"},"title":{"type":"string"},"content":{"type":"string"},"format":{"type":"string","enum":["text","html"]}}}`),
+		mk("escribir_capitulo", "Crea o reemplaza un capítulo. Para crear: novel_id y content (title opcional). Para reemplazar: chapter_id y content (title opcional). format: text|html (por defecto text).", `{"type":"object","properties":{"novel_id":{"type":"integer"},"chapter_id":{"type":"integer"},"title":{"type":"string"},"content":{"type":"string"},"format":{"type":"string","enum":["text","html"]}},"required":["content"],"anyOf":[{"required":["novel_id"]},{"required":["chapter_id"]}]}`),
 		mk("agregar_texto", "Añade texto al final de un capítulo (text).", `{"type":"object","properties":{"chapter_id":{"type":"integer"},"text":{"type":"string"}},"required":["chapter_id","text"]}`),
 	}
 }

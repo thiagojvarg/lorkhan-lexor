@@ -14,17 +14,19 @@ export function registerFlush(handler: () => Promise<void>): () => void {
   };
 }
 
-/** Runs every registered flush handler, ignoring individual failures. */
-export async function runFlushHandlers(): Promise<void> {
-  await Promise.all(
+/** Runs every registered flush handler and reports whether all succeeded. */
+export async function runFlushHandlers(): Promise<boolean> {
+  const results = await Promise.all(
     Array.from(handlers).map(async (handler) => {
       try {
         await handler();
+        return true;
       } catch {
-        // Never block the shutdown because a single save failed.
+        return false;
       }
     })
   );
+  return results.every(Boolean);
 }
 
 export function hasFlushHandlers(): boolean {

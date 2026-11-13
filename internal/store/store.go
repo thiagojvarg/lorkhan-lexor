@@ -50,13 +50,16 @@ func (s *Store) DatabasePath() string { return s.path }
 // pragmas required by the application.
 func buildDSN(path string) string {
 	if path == ":memory:" {
-		return "file:lorkhanlexor-mem?mode=memory&cache=shared&_pragma=foreign_keys(1)"
+		q := url.Values{}
+		q.Add("_pragma", "foreign_keys(1)")
+		q.Add("_pragma", "busy_timeout(5000)")
+		return "file:lorkhanlexor-mem?mode=memory&cache=shared&" + q.Encode()
 	}
 	q := url.Values{}
-	q.Set("_pragma", "foreign_keys(1)")
-	q.Set("_pragma", "busy_timeout(5000)")
-	q.Set("_pragma", "journal_mode(WAL)")
-	q.Set("_pragma", "synchronous(NORMAL)")
+	q.Add("_pragma", "foreign_keys(1)")
+	q.Add("_pragma", "busy_timeout(5000)")
+	q.Add("_pragma", "journal_mode(WAL)")
+	q.Add("_pragma", "synchronous(NORMAL)")
 	return (&url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}).String()
 }
 
@@ -70,7 +73,7 @@ func (s *Store) reopen() error {
 
 func (s *Store) reopenLocked() error {
 	if s.path != ":memory:" {
-		if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
 			return fmt.Errorf("no se pudo crear el directorio de datos: %w", err)
 		}
 	}

@@ -19,7 +19,7 @@ const backupPrefix = "lorkhan-lexor-"
 // CreateBackup writes a consistent snapshot of the database into dir using
 // SQLite's VACUUM INTO, which is safe while the application is running.
 func (s *Store) CreateBackup(dir string) (models.BackupInfo, error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return models.BackupInfo{}, fmt.Errorf("no se pudo crear la carpeta de copias: %w", err)
 	}
 

@@ -16,11 +16,13 @@ const ALLOWED_ATTRS: Record<string, Set<string>> = {
 };
 
 function safeUrl(value: string): string | null {
-  const url = value.trim().toLowerCase();
+  const trimmed = value.trim();
+  const url = trimmed.toLowerCase();
+  if (url.startsWith("//")) return null;
   if (url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:")) {
-    return value;
+    return trimmed;
   }
-  if (url.startsWith("#") || url.startsWith("/")) return value;
+  if (url.startsWith("#") || url.startsWith("/")) return trimmed;
   return null;
 }
 

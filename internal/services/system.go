@@ -37,7 +37,7 @@ func BackupsDir() string { return filepath.Join(DataHome(), "backups") }
 // ensureDirs creates the data and backup directories when missing.
 func ensureDirs() error {
 	for _, dir := range []string{DataHome(), BackupsDir()} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return fmt.Errorf("no se pudo crear el directorio de datos: %w", err)
 		}
 	}
@@ -142,7 +142,7 @@ func (s *SystemService) GetAppInfo() (models.AppInfo, error) {
 		return models.AppInfo{}, err
 	}
 	return models.AppInfo{
-		Version:      "1.0.0",
+		Version:      "1.1.0",
 		DataPath:     DataHome(),
 		DatabasePath: s.store.DatabasePath(),
 		DatabaseSize: s.store.DatabaseSize(),

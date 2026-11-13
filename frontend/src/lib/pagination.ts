@@ -26,9 +26,11 @@ function isPage(node: Node): boolean {
 }
 
 /** Parses chapter HTML into detached top-level block elements. */
+import { sanitizeHtml } from "./sanitize";
+
 export function parseBlocks(html: string): Node[] {
   const template = document.createElement("template");
-  template.innerHTML = html || "";
+  template.innerHTML = sanitizeHtml(html || "");
   const blocks: Node[] = [];
   let inline: Node[] = [];
 

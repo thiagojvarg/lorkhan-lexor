@@ -153,7 +153,7 @@ func (s *Store) ImportProject(data []byte) (models.Novel, error) {
 		title := sanitizeChapterTitle(ch.Title)
 		content := ch.Content
 		if len(content) > models.MaxContentBytes {
-			content = content[:models.MaxContentBytes]
+			return models.Novel{}, fmt.Errorf("el capítulo %d supera el tamaño máximo permitido", pos+1)
 		}
 		if _, err := tx.Exec(`
 			INSERT INTO chapters (novel_id, title, position, content, words, created_at, updated_at)
@@ -271,7 +271,7 @@ func WriteProjectFile(path string, data []byte, overwrite bool) error {
 		}
 	}
 	tmp := path + ".exporting"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return fmt.Errorf("no se pudo escribir el archivo: %w", err)
 	}
 	if err := os.Rename(tmp, path); err != nil {

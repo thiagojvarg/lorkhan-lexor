@@ -170,6 +170,9 @@ func (s *Store) GetCover(id int64) ([]byte, bool, error) {
 
 // SetCover stores the cover image bytes of a novel.
 func (s *Store) SetCover(id int64, data []byte) (models.Novel, error) {
+	if err := validateCover(data); err != nil {
+		return models.Novel{}, err
+	}
 	db := s.database()
 	res, err := db.Exec(`UPDATE novels SET cover = ?, updated_at = ? WHERE id = ?`, data, now(), id)
 	if err != nil {

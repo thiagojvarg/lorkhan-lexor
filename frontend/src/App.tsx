@@ -43,13 +43,12 @@ function Shell() {
   }, []);
 
   // Close handshake: Go asks for a flush right before the window closes;
-  // saving pending edits finishes with SystemService.CompleteClose().
+  // confirm close only after pending edits were flushed successfully.
   useEffect(() => {
     const off = Events.On(AppFlush, () => {
       void (async () => {
-        try {
-          await runFlushHandlers();
-        } finally {
+        const ok = await runFlushHandlers();
+        if (ok) {
           SystemService.CompleteClose().catch(() => undefined);
         }
       })();

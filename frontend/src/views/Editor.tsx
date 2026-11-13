@@ -46,7 +46,7 @@ export default function Editor({ novelId }: { novelId: number }) {
 
   const [novel, setNovel] = useState<Novel | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
-  const [current, setCurrent] = useState<{ id: number; title: string; content: string } | null>(null);
+  const [current, setCurrent] = useState<{ id: number; title: string; content: string; updatedAt: string } | null>(null);
   const [stats, setStats] = useState<WritingStats | null>(null);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [entityKind, setEntityKind] = useState("personaje");
@@ -83,16 +83,14 @@ export default function Editor({ novelId }: { novelId: number }) {
   const selectChapter = useCallback(
     async (chapterID: number) => {
       if (dirtyRef.current) {
-        try {
-          await saveCurrentRef.current();
-        } catch {
-          // Error already surfaced by the save routine.
-        }
+        const ok = await saveCurrentRef.current();
+        if (!ok) return;
       }
       setLoadingChapter(true);
       try {
         const full = await NovelService.GetChapter(chapterID);
-        setCurrent({ id: full.id, title: full.title, content: full.content });
+        dirtyRef.current = false;
+        setCurrent({ id: full.id, title: full.title, content: full.content, updatedAt: full.updatedAt });
         setSaveState("idle");
       } catch (err) {
         toast("No se pudo abrir el capítulo: " + errorMessage(err), "error");
@@ -116,7 +114,7 @@ export default function Editor({ novelId }: { novelId: number }) {
         setChapters(list);
         if (list.length > 0) {
           const full = await NovelService.GetChapter(list[0].id);
-          if (alive) setCurrent({ id: full.id, title: full.title, content: full.content });
+          if (alive) setCurrent({ id: full.id, title: full.title, content: full.content, updatedAt: full.updatedAt });
         }
         const entityList = (await NovelService.ListEntities(novelId, "")) ?? [];
         if (alive) setEntities(entityList);
@@ -134,27 +132,73 @@ export default function Editor({ novelId }: { novelId: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [novelId]);
 
+  // Poll current chapter for external updates (e.g. agent API writes) to avoid overwriting.
+  useEffect(() => {
+    if (!current?.id) return;
+    const id = current.id;
+    const timer = window.setInterval(async () => {
+      if (dirtyRef.current || saveState === "saving") return;
+      try {
+        const latest = await NovelService.GetChapter(id);
+        const active = currentRef.current;
+        if (!active || active.id !== id || dirtyRef.current) return;
+        if (latest.updatedAt !== active.updatedAt && latest.content !== active.content) {
+          setCurrent({ id: latest.id, title: latest.title, content: latest.content, updatedAt: latest.updatedAt });
+          setSaveState("idle");
+          setChapters((list) =>
+            list.map((c) =>
+              c.id === latest.id
+                ? { ...c, title: latest.title, words: latest.words, position: latest.position }
+                : c
+            )
+          );
+        }
+      } catch {
+        // ignore polling errors
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [current?.id, saveState]);
+
   // ---------- autosave ----------
 
-  const saveCurrent = useCallback(async () => {
+  const saveCurrent = useCallback(async (): Promise<boolean> => {
     const active = currentRef.current;
-    if (!active || !dirtyRef.current) return;
+    if (!active || !dirtyRef.current) return true;
+    const contentToSave = active.content;
+    const titleToSave = active.title;
     setSaveState("saving");
     try {
-      const updated = await NovelService.UpdateChapter(active.id, active.title, active.content);
-      dirtyRef.current = false;
-      setSaveState("saved");
+      const updated = await NovelService.UpdateChapter(active.id, titleToSave, contentToSave);
+      const now = currentRef.current;
+      if (
+        now &&
+        now.id === active.id &&
+        now.content === contentToSave &&
+        now.title === titleToSave
+      ) {
+        dirtyRef.current = false;
+        setSaveState("saved");
+      } else if (now && now.id === active.id) {
+        dirtyRef.current = true;
+        setSaveState("dirty");
+      }
       setChapters((list) =>
         list.map((c) =>
           c.id === updated.id
-            ? { ...c, title: updated.title, words: updated.words, position: updated.position }
+            ? { ...c, title: updated.title, words: updated.words, position: updated.position, updatedAt: updated.updatedAt }
             : c
         )
       );
+      setCurrent((cur) =>
+        cur && cur.id === updated.id ? { ...cur, updatedAt: updated.updatedAt } : cur
+      );
       loadStats();
+      return true;
     } catch (err) {
       setSaveState("error");
       toast("No se pudo guardar el capítulo: " + errorMessage(err), "error");
+      return false;
     }
   }, [loadStats, toast]);
 
@@ -178,7 +222,11 @@ export default function Editor({ novelId }: { novelId: number }) {
   // Flush hook used by the window close handshake.
   useEffect(() => {
     return registerFlush(async () => {
-      if (dirtyRef.current) await saveCurrentRef.current();
+      if (!dirtyRef.current) return;
+      const ok = await saveCurrentRef.current();
+      if (!ok || dirtyRef.current) {
+        throw new Error("flush failed");
+      }
     });
   }, []);
 
@@ -284,7 +332,10 @@ export default function Editor({ novelId }: { novelId: number }) {
     const index = ids.indexOf(chapter.id);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= ids.length) return;
-    if (dirtyRef.current) await saveCurrentRef.current();
+    if (dirtyRef.current) {
+      const ok = await saveCurrentRef.current();
+      if (!ok) return;
+    }
     [ids[index], ids[target]] = [ids[target], ids[index]];
     try {
       await NovelService.ReorderChapters(novelId, ids);
@@ -318,7 +369,6 @@ export default function Editor({ novelId }: { novelId: number }) {
   const livePlain = current ? stripHtml(current.content) : "";
   const liveWords = countWords(livePlain);
   const liveChars = countCharacters(livePlain);
-  const activeChapter = chapters.find((c) => c.id === current?.id);
 
   return (
     <div className="studio-layout">
@@ -400,7 +450,7 @@ export default function Editor({ novelId }: { novelId: number }) {
               {saveState === "saved" && "Guardado ✓"}
               {saveState === "dirty" && "Cambios sin guardar"}
               {saveState === "error" && "Error al guardar"}
-              {saveState === "idle" && (current && activeChapter ? `Último guardado ${formatDateTime(activeChapter.updatedAt)}` : "")}
+              {saveState === "idle" && (current ? `Último guardado ${formatDateTime(current.updatedAt)}` : "")}
             </span>
             <button
               className="btn btn-sm btn-danger"
