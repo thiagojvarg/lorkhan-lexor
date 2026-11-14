@@ -143,6 +143,7 @@ export default function Editor({ novelId }: { novelId: number }) {
         const active = currentRef.current;
         if (!active || active.id !== id || dirtyRef.current) return;
         if (latest.content !== active.content || latest.title !== active.title) {
+          if (surfaceRef.current) delete surfaceRef.current.dataset.loadedKey;
           setCurrent({ id: latest.id, title: latest.title, content: latest.content, updatedAt: latest.updatedAt });
           setSaveState("idle");
           setChapters((list) =>

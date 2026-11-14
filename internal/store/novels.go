@@ -380,24 +380,48 @@ func (s *Store) DeleteChapter(id int64) error {
 		return err
 	}
 
-	// Re-point the reading progress when its chapter was removed.
+	// Re-point the reading progress when its chapter was removed. The chapter
+	// row deletion cascades to reading_progress, so if needed we re-create it.
 	var progressChapter int64
 	err = tx.QueryRow(`SELECT chapter_id FROM reading_progress WHERE novel_id = ?`, novelID).Scan(&progressChapter)
-	if err == nil && progressChapter == id {
-		var nextID sql.NullInt64
-		err = tx.QueryRow(`SELECT id FROM chapters WHERE novel_id = ? ORDER BY position LIMIT 1`, novelID).Scan(&nextID)
-		if err == nil && nextID.Valid {
-			if _, err := tx.Exec(`UPDATE reading_progress SET chapter_id = ?, chapter_position = 0, ratio = 0, updated_at = ? WHERE novel_id = ?`,
-				nextID.Int64, now(), novelID); err != nil {
-				return err
-			}
-		} else {
-			if _, err := tx.Exec(`DELETE FROM reading_progress WHERE novel_id = ?`, novelID); err != nil {
-				return err
-			}
-		}
-	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	repointProgress := err == nil && progressChapter == id
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
+	}
+	var nextID int64
+	hasNext := false
+	if repointProgress {
+		// Positions not compacted yet; prefer the chapter after the deleted one.
+		err = tx.QueryRow(`SELECT id FROM chapters WHERE novel_id = ? AND id <> ? ORDER BY CASE WHEN position > ? THEN 0 ELSE 1 END, position, id LIMIT 1`,
+			novelID, id, position).Scan(&nextID)
+		if err == nil {
+			hasNext = true
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+	}
+
+	if _, err := tx.Exec(`DELETE FROM chapters WHERE id = ?`, id); err != nil {
+		return fmt.Errorf("no se pudo eliminar el capítulo: %w", err)
+	}
+	if _, err := tx.Exec(`UPDATE chapters SET position = position - 1 WHERE novel_id = ? AND position > ?`,
+		novelID, position); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE novels SET word_count = MAX(0, word_count - ?), updated_at = ? WHERE id = ?`,
+		words, now(), novelID); err != nil {
+		return err
+	}
+	if repointProgress && hasNext {
+		// Re-inserted position reflects state after compaction.
+		nextPos := position
+		if _, err := tx.Exec(`
+			INSERT INTO reading_progress (novel_id, chapter_id, chapter_position, ratio, completed, updated_at)
+			VALUES (?, ?, ?, 0, 0, ?)
+			ON CONFLICT(novel_id) DO UPDATE SET chapter_id = excluded.chapter_id, chapter_position = excluded.chapter_position, ratio = 0, completed = 0, updated_at = excluded.updated_at`,
+			novelID, nextID, nextPos, now()); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
