@@ -272,14 +272,18 @@ export default function Editor({ novelId }: { novelId: number }) {
     setCurrent({ ...active, title });
   }, []);
 
-  // Loads the HTML into the page stack when the active chapter changes.
+  // Loads/reloads the HTML into the page stack when the active chapter changes
+  // or when an external (clean) update is applied. Never clobber local edits.
   useEffect(() => {
     const surface = surfaceRef.current;
     if (!surface || !current) return;
-    if (surface.dataset.chapterId === String(current.id)) return;
+    const key = `${current.id}:${current.updatedAt}:${current.content.length}`;
+    if (surface.dataset.loadedKey === key) return;
+    if (dirtyRef.current) return;
     paginate(surface, parseBlocks(current.content));
+    surface.dataset.loadedKey = key;
     surface.dataset.chapterId = String(current.id);
-  }, [current?.id, current?.content]);
+  }, [current?.id, current?.updatedAt, current?.content]);
 
   const exec = useCallback(
     (command: string, value?: string) => {

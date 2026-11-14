@@ -1,86 +1,59 @@
-# Lorkhan Lexor
+# Welcome to Your New Wails3 Project!
 
-Aplicación de escritorio para escribir novelas y leer en local, construida con [Wails 3](https://v3.wails.io/) (Go + React/TypeScript + Vite) y SQLite.
+Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
 
-## Características
+## Getting Started
 
-- Biblioteca de novelas y gestión de capítulos.
-- Editor y lector integrados (impresión a PDF mediante el diálogo del sistema).
-- Progreso de lectura, marcadores y estadísticas básicas.
-- Datos 100% locales en SQLite (directorio de datos del usuario).
-- Respaldo y restauración de base de datos desde la app.
-- API local opcional para agentes (HTTP en `127.0.0.1`, desactivable desde Ajustes) y servidor MCP por stdio (`lorkhanlexor mcp`).
+1. Navigate to your project directory in the terminal.
 
-## Requisitos
+2. To run your application in development mode, use the following command:
 
-- Go (ver `go.mod`)
-- Node.js 22+ y npm
-- [Wails 3 CLI](https://v3.wails.io/) (`wails3`)
-- Dependencias nativas de WebKitGTK/GTK en Linux (ver [instalación de Wails](https://v3.wails.io/getting-started/installation))
+   ```
+   wails3 dev
+   ```
 
-## Desarrollo
+   This will start your application and enable hot-reloading for both frontend and backend changes.
 
-```bash
-# Dependencias frontend
-cd frontend && npm ci
-cd ..
+3. To build your application for production, use:
 
-# Modo desarrollo (hot-reload frontend + backend)
-wails3 dev
-```
+   ```
+   wails3 build
+   ```
 
-## Build
+   This will create a production-ready executable in the `build` directory.
 
-```bash
-# Build de producción (según configuración de Wails/Taskfile)
-wails3 build
+## Exploring Wails3 Features
 
-# Solo frontend
-cd frontend && npm run build
-```
+Now that you have your project set up, it's time to explore the features that Wails3 offers:
 
-## Verificación
+1. **Check out the examples**: The best way to learn is by example. Visit the `examples` directory in the `v3/examples` directory to see various sample applications.
 
-```bash
-go vet -tags gtk3 ./...
-go test -tags gtk3 ./...
-cd frontend && npm run build
-```
+2. **Run an example**: To run any of the examples, navigate to the example's directory and use:
 
-## Estructura del proyecto
+   ```
+   go run .
+   ```
 
-- `main.go`: punto de entrada, menú, ciclo de cierre y arranque de la API de agentes.
-- `internal/`: backend.
-  - `api/`: API HTTP local para agentes.
-  - `mcp/`: servidor MCP (stdio) cliente de la API local.
-  - `models/`: modelos de dominio/DTOs.
-  - `services/`: servicios expuestos a frontend y reutilizados por API/MCP.
-  - `store/`: persistencia SQLite y migraciones.
-  - `textutil/`: utilidades de texto.
-- `frontend/`: UI en React + TypeScript (Vite).
-- `build/`: configuración y recursos de empaquetado/plataformas.
-- `Taskfile.yml`: tareas de build/run/package.
+   Note: Some examples may be under development during the alpha phase.
 
-## Datos y configuración local
+3. **Explore the documentation**: Visit the [Wails3 documentation](https://v3.wails.io/) for in-depth guides and API references.
 
-Al ejecutar la app se crean datos locales en el equipo del usuario (no forman parte del repositorio):
+4. **Join the community**: Have questions or want to share your progress? Join the [Wails Discord](https://discord.gg/JDdSxwjhGf) or visit the [Wails discussions on GitHub](https://github.com/wailsapp/wails/discussions).
 
-- Base de datos: `~/.local/share/Lorkhan Lexor/lexor.db`
-- Token de la API local: `~/.local/share/Lorkhan Lexor/api-token` (permisos restringidos)
-- La API de agentes escucha por defecto en `127.0.0.1:47321`, requiere cabecera `X-Lexor-Token` y puede activarse/desactivarse en **Ajustes → Agentes de IA**.
+## Project Structure
 
-## Integración con agentes (MCP)
+Take a moment to familiarize yourself with your project structure:
 
-1. Ejecuta la app con la API local activa.
-2. Usa el binario con el subcomando MCP: `./bin/lorkhanlexor mcp` (stdio).
-3. Para configuraciones locales de herramientas, copia `opencode.json.example` a `opencode.json` y ajusta la ruta del binario (`opencode.json` está ignorado por git).
+- `frontend/`: Contains your frontend code (HTML, CSS, JavaScript/TypeScript)
+- `main.go`: The entry point of your Go backend
+- `app.go`: Define your application structure and methods here
+- `wails.json`: Configuration file for your Wails project
 
-**Modelo de seguridad:** la API es solo local (`127.0.0.1`) y autenticada por token; está pensada para uso en la misma máquina por el usuario/herramientas de confianza.
+## Next Steps
 
-## Contribuir
+1. Modify the frontend in the `frontend/` directory to create your desired UI.
+2. Add backend functionality in `main.go`.
+3. Use `wails3 dev` to see your changes in real-time.
+4. When ready, build your application with `wails3 build`.
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Este repositorio incluye CI en GitHub Actions para `go vet/test` (Linux, GTK) y build de frontend.
-
-## Licencia
-
-[MIT](LICENSE)
+Happy coding with Wails3! If you encounter any issues or have questions, don't hesitate to consult the documentation or reach out to the Wails community.
