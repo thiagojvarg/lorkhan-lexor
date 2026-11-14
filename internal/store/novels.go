@@ -368,32 +368,23 @@ func (s *Store) DeleteChapter(id int64) error {
 		return err
 	}
 
-	if _, err := tx.Exec(`DELETE FROM chapters WHERE id = ?`, id); err != nil {
-		return fmt.Errorf("no se pudo eliminar el capítulo: %w", err)
-	}
-	if _, err := tx.Exec(`UPDATE chapters SET position = position - 1 WHERE novel_id = ? AND position > ?`,
-		novelID, position); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`UPDATE novels SET word_count = MAX(0, word_count - ?), updated_at = ? WHERE id = ?`,
-		words, now(), novelID); err != nil {
-		return err
-	}
-
-	// Re-point the reading progress when its chapter was removed. The chapter
-	// row deletion cascades to reading_progress, so if needed we re-create it.
+	// Read progress before deleting the chapter (cascade would remove it).
 	var progressChapter int64
 	err = tx.QueryRow(`SELECT chapter_id FROM reading_progress WHERE novel_id = ?`, novelID).Scan(&progressChapter)
 	repointProgress := err == nil && progressChapter == id
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	var nextID int64
+
+	// Determine substitute before deletion: prefer next by position, else previous.
+	var nextID, nextPosOrig int64
 	hasNext := false
 	if repointProgress {
-		// Positions not compacted yet; prefer the chapter after the deleted one.
-		err = tx.QueryRow(`SELECT id FROM chapters WHERE novel_id = ? AND id <> ? ORDER BY CASE WHEN position > ? THEN 0 ELSE 1 END, position, id LIMIT 1`,
-			novelID, id, position).Scan(&nextID)
+		err = tx.QueryRow(`
+			SELECT id, position FROM chapters
+			WHERE novel_id = ? AND id <> ?
+			ORDER BY CASE WHEN position > ? THEN 0 ELSE 1 END, position, id
+			LIMIT 1`, novelID, id, position).Scan(&nextID, &nextPosOrig)
 		if err == nil {
 			hasNext = true
 		} else if !errors.Is(err, sql.ErrNoRows) {
@@ -412,9 +403,12 @@ func (s *Store) DeleteChapter(id int64) error {
 		words, now(), novelID); err != nil {
 		return err
 	}
+
 	if repointProgress && hasNext {
-		// Re-inserted position reflects state after compaction.
-		nextPos := position
+		nextPos := nextPosOrig
+		if nextPosOrig > position {
+			nextPos = nextPosOrig - 1
+		}
 		if _, err := tx.Exec(`
 			INSERT INTO reading_progress (novel_id, chapter_id, chapter_position, ratio, completed, updated_at)
 			VALUES (?, ?, ?, 0, 0, ?)
@@ -423,6 +417,8 @@ func (s *Store) DeleteChapter(id int64) error {
 			return err
 		}
 	}
+	// If the deleted chapter was the only one, cascade already removed progress.
+
 	return tx.Commit()
 }
 
