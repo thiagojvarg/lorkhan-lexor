@@ -84,7 +84,7 @@ export default function Editor({ novelId }: { novelId: number }) {
     async (chapterID: number) => {
       if (dirtyRef.current) {
         const ok = await saveCurrentRef.current();
-        if (!ok) return;
+        if (!ok || dirtyRef.current) return;
       }
       setLoadingChapter(true);
       try {
@@ -142,13 +142,13 @@ export default function Editor({ novelId }: { novelId: number }) {
         const latest = await NovelService.GetChapter(id);
         const active = currentRef.current;
         if (!active || active.id !== id || dirtyRef.current) return;
-        if (latest.updatedAt !== active.updatedAt && latest.content !== active.content) {
+        if (latest.content !== active.content || latest.title !== active.title) {
           setCurrent({ id: latest.id, title: latest.title, content: latest.content, updatedAt: latest.updatedAt });
           setSaveState("idle");
           setChapters((list) =>
             list.map((c) =>
               c.id === latest.id
-                ? { ...c, title: latest.title, words: latest.words, position: latest.position }
+                ? { ...c, title: latest.title, words: latest.words, position: latest.position, updatedAt: latest.updatedAt }
                 : c
             )
           );
@@ -171,14 +171,14 @@ export default function Editor({ novelId }: { novelId: number }) {
     try {
       const updated = await NovelService.UpdateChapter(active.id, titleToSave, contentToSave);
       const now = currentRef.current;
-      if (
-        now &&
-        now.id === active.id &&
-        now.content === contentToSave &&
-        now.title === titleToSave
-      ) {
+      const stillDirty =
+        !!now && now.id === active.id && (now.content !== contentToSave || now.title !== titleToSave);
+      if (!stillDirty && now && now.id === active.id) {
         dirtyRef.current = false;
         setSaveState("saved");
+        setCurrent((cur) =>
+          cur && cur.id === updated.id ? { ...cur, updatedAt: updated.updatedAt } : cur
+        );
       } else if (now && now.id === active.id) {
         dirtyRef.current = true;
         setSaveState("dirty");
@@ -190,11 +190,8 @@ export default function Editor({ novelId }: { novelId: number }) {
             : c
         )
       );
-      setCurrent((cur) =>
-        cur && cur.id === updated.id ? { ...cur, updatedAt: updated.updatedAt } : cur
-      );
       loadStats();
-      return true;
+      return !stillDirty;
     } catch (err) {
       setSaveState("error");
       toast("No se pudo guardar el capítulo: " + errorMessage(err), "error");
@@ -334,7 +331,7 @@ export default function Editor({ novelId }: { novelId: number }) {
     if (index < 0 || target < 0 || target >= ids.length) return;
     if (dirtyRef.current) {
       const ok = await saveCurrentRef.current();
-      if (!ok) return;
+      if (!ok || dirtyRef.current) return;
     }
     [ids[index], ids[target]] = [ids[target], ids[index]];
     try {
