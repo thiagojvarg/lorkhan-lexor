@@ -199,6 +199,15 @@ func TestChapterLifecycle(t *testing.T) {
 	}
 }
 
+func assertChapterPositions(t *testing.T, chapters []models.Chapter) {
+	t.Helper()
+	for i, ch := range chapters {
+		if ch.Position != i {
+			t.Errorf("position[%d] = %d, want %d (id=%d)", i, ch.Position, i, ch.ID)
+		}
+	}
+}
+
 func TestDeleteChapterKeepsProgressValid(t *testing.T) {
 	s := newTestStore(t)
 	n := mustCreateNovel(t, s, "Novela")
@@ -207,6 +216,14 @@ func TestDeleteChapterKeepsProgressValid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.UpdateChapter(first[0].ID, "Uno", "<p>dos palabras</p>"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateChapter(second.ID, "Segundo", "<p>tres palabras aquí</p>"); err != nil {
+		t.Fatal(err)
+	}
+	novel, _ := s.GetNovel(n.ID)
+	beforeWords := novel.WordCount
 	if _, err := s.SaveProgress(n.ID, second.ID, 0.5); err != nil {
 		t.Fatalf("SaveProgress: %v", err)
 	}
@@ -217,8 +234,212 @@ func TestDeleteChapterKeepsProgressValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetProgress: %v", err)
 	}
-	if !progress.Has || progress.ChapterID != first[0].ID {
-		t.Fatalf("progress = %+v, want re-pointed to first chapter", progress)
+	if !progress.Has || progress.ChapterID != first[0].ID || progress.ChapterPosition != 0 {
+		t.Fatalf("progress = %+v, want re-pointed to first chapter pos 0", progress)
+	}
+	chapters, _ := s.ListChapters(n.ID)
+	if len(chapters) != 1 {
+		t.Fatalf("chapters = %d, want 1", len(chapters))
+	}
+	assertChapterPositions(t, chapters)
+	novel, _ = s.GetNovel(n.ID)
+	if novel.WordCount != beforeWords-3 {
+		t.Errorf("word_count = %d, want %d (deducted once)", novel.WordCount, beforeWords-3)
+	}
+}
+
+func TestDeleteChapterProgressRepointsByPosition(t *testing.T) {
+	t.Run("first chapter -> next", func(t *testing.T) {
+		s := newTestStore(t)
+		n := mustCreateNovel(t, s, "Novela")
+		first, _ := s.ListChapters(n.ID)
+		second, _ := s.CreateChapter(n.ID, "Segundo")
+		third, _ := s.CreateChapter(n.ID, "Tercero")
+		if _, err := s.UpdateChapter(first[0].ID, "Uno", "<p>una</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(second.ID, "Dos", "<p>dos dos</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(third.ID, "Tres", "<p>tres tres tres</p>"); err != nil {
+			t.Fatal(err)
+		}
+		novel, _ := s.GetNovel(n.ID)
+		beforeWords := novel.WordCount
+		if _, err := s.SaveProgress(n.ID, first[0].ID, 0.3); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.DeleteChapter(first[0].ID); err != nil {
+			t.Fatalf("DeleteChapter: %v", err)
+		}
+		progress, err := s.GetProgress(n.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !progress.Has || progress.ChapterID != second.ID || progress.ChapterPosition != 0 {
+			t.Fatalf("progress = %+v, want chapter %d pos 0", progress, second.ID)
+		}
+		chapters, _ := s.ListChapters(n.ID)
+		if len(chapters) != 2 || chapters[0].ID != second.ID || chapters[1].ID != third.ID {
+			t.Fatalf("chapters = %+v", chapters)
+		}
+		assertChapterPositions(t, chapters)
+		novel, _ = s.GetNovel(n.ID)
+		if novel.WordCount != beforeWords-1 {
+			t.Errorf("word_count = %d, want %d", novel.WordCount, beforeWords-1)
+		}
+	})
+
+	t.Run("intermediate chapter -> next", func(t *testing.T) {
+		s := newTestStore(t)
+		n := mustCreateNovel(t, s, "Novela")
+		first, _ := s.ListChapters(n.ID)
+		second, _ := s.CreateChapter(n.ID, "Segundo")
+		third, _ := s.CreateChapter(n.ID, "Tercero")
+		fourth, _ := s.CreateChapter(n.ID, "Cuarto")
+		if _, err := s.UpdateChapter(first[0].ID, "Uno", "<p>una</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(second.ID, "Dos", "<p>dos dos</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(third.ID, "Tres", "<p>tres tres tres</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(fourth.ID, "Cuatro", "<p>cuatro cuatro cuatro cuatro</p>"); err != nil {
+			t.Fatal(err)
+		}
+		novel, _ := s.GetNovel(n.ID)
+		beforeWords := novel.WordCount
+		if _, err := s.SaveProgress(n.ID, second.ID, 0.4); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.DeleteChapter(second.ID); err != nil {
+			t.Fatalf("DeleteChapter: %v", err)
+		}
+		progress, err := s.GetProgress(n.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !progress.Has || progress.ChapterID != third.ID || progress.ChapterPosition != 1 {
+			t.Fatalf("progress = %+v, want chapter %d pos 1", progress, third.ID)
+		}
+		chapters, _ := s.ListChapters(n.ID)
+		if len(chapters) != 3 {
+			t.Fatalf("chapters = %d, want 3", len(chapters))
+		}
+		assertChapterPositions(t, chapters)
+		novel, _ = s.GetNovel(n.ID)
+		if novel.WordCount != beforeWords-2 {
+			t.Errorf("word_count = %d, want %d", novel.WordCount, beforeWords-2)
+		}
+	})
+
+	t.Run("last chapter -> previous", func(t *testing.T) {
+		s := newTestStore(t)
+		n := mustCreateNovel(t, s, "Novela")
+		first, _ := s.ListChapters(n.ID)
+		second, _ := s.CreateChapter(n.ID, "Segundo")
+		third, _ := s.CreateChapter(n.ID, "Tercero")
+		if _, err := s.UpdateChapter(first[0].ID, "Uno", "<p>una</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(second.ID, "Dos", "<p>dos dos</p>"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.UpdateChapter(third.ID, "Tres", "<p>tres tres tres</p>"); err != nil {
+			t.Fatal(err)
+		}
+		novel, _ := s.GetNovel(n.ID)
+		beforeWords := novel.WordCount
+		if _, err := s.SaveProgress(n.ID, third.ID, 0.6); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.DeleteChapter(third.ID); err != nil {
+			t.Fatalf("DeleteChapter: %v", err)
+		}
+		progress, err := s.GetProgress(n.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !progress.Has || progress.ChapterID != second.ID || progress.ChapterPosition != 1 {
+			t.Fatalf("progress = %+v, want chapter %d pos 1", progress, second.ID)
+		}
+		chapters, _ := s.ListChapters(n.ID)
+		if len(chapters) != 2 {
+			t.Fatalf("chapters = %d, want 2", len(chapters))
+		}
+		assertChapterPositions(t, chapters)
+		novel, _ = s.GetNovel(n.ID)
+		if novel.WordCount != beforeWords-3 {
+			t.Errorf("word_count = %d, want %d", novel.WordCount, beforeWords-3)
+		}
+	})
+}
+
+func TestDeleteOnlyChapterRemovesProgress(t *testing.T) {
+	s := newTestStore(t)
+	n := mustCreateNovel(t, s, "Novela")
+	chapters, _ := s.ListChapters(n.ID)
+	only := chapters[0]
+	if _, err := s.UpdateChapter(only.ID, "Único", "<p>cuatro palabras en total</p>"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveProgress(n.ID, only.ID, 0.8); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteChapter(only.ID); err != nil {
+		t.Fatalf("DeleteChapter: %v", err)
+	}
+	progress, err := s.GetProgress(n.ID)
+	if err != nil {
+		t.Fatalf("GetProgress: %v", err)
+	}
+	if progress.Has {
+		t.Fatalf("progress = %+v, want removed", progress)
+	}
+	remaining, _ := s.ListChapters(n.ID)
+	if len(remaining) != 0 {
+		t.Fatalf("chapters = %d, want 0", len(remaining))
+	}
+	novel, _ := s.GetNovel(n.ID)
+	if novel.WordCount != 0 {
+		t.Errorf("word_count = %d, want 0", novel.WordCount)
+	}
+}
+
+func TestDeleteChapterWithoutAssociatedProgress(t *testing.T) {
+	s := newTestStore(t)
+	n := mustCreateNovel(t, s, "Novela")
+	first, _ := s.ListChapters(n.ID)
+	second, _ := s.CreateChapter(n.ID, "Segundo")
+	if _, err := s.UpdateChapter(first[0].ID, "Uno", "<p>una</p>"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.UpdateChapter(second.ID, "Dos", "<p>dos dos</p>"); err != nil {
+		t.Fatal(err)
+	}
+	novel, _ := s.GetNovel(n.ID)
+	beforeWords := novel.WordCount
+	// No progress saved.
+	if err := s.DeleteChapter(second.ID); err != nil {
+		t.Fatalf("DeleteChapter: %v", err)
+	}
+	progress, err := s.GetProgress(n.ID)
+	if err != nil {
+		t.Fatalf("GetProgress: %v", err)
+	}
+	if progress.Has {
+		t.Fatalf("progress = %+v, want no artificial progress", progress)
+	}
+	chapters, _ := s.ListChapters(n.ID)
+	if len(chapters) != 1 {
+		t.Fatalf("chapters = %d, want 1", len(chapters))
+	}
+	assertChapterPositions(t, chapters)
+	novel, _ = s.GetNovel(n.ID)
+	if novel.WordCount != beforeWords-2 {
+		t.Errorf("word_count = %d, want %d", novel.WordCount, beforeWords-2)
 	}
 }
 

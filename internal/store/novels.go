@@ -382,9 +382,14 @@ func (s *Store) DeleteChapter(id int64) error {
 	if repointProgress {
 		err = tx.QueryRow(`
 			SELECT id, position FROM chapters
-			WHERE novel_id = ? AND id <> ?
-			ORDER BY CASE WHEN position > ? THEN 0 ELSE 1 END, position, id
-			LIMIT 1`, novelID, id, position).Scan(&nextID, &nextPosOrig)
+			WHERE novel_id = ? AND id <> ? AND position > ?
+			ORDER BY position, id LIMIT 1`, novelID, id, position).Scan(&nextID, &nextPosOrig)
+		if errors.Is(err, sql.ErrNoRows) {
+			err = tx.QueryRow(`
+				SELECT id, position FROM chapters
+				WHERE novel_id = ? AND id <> ? AND position < ?
+				ORDER BY position DESC, id DESC LIMIT 1`, novelID, id, position).Scan(&nextID, &nextPosOrig)
+		}
 		if err == nil {
 			hasNext = true
 		} else if !errors.Is(err, sql.ErrNoRows) {
