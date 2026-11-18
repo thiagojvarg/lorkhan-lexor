@@ -1,59 +1,71 @@
-# Welcome to Your New Wails3 Project!
+# Lorkhan Lexor
 
-Congratulations on generating your Wails3 application! This README will guide you through the next steps to get your project up and running.
+**Lorkhan Lexor** es una aplicación de escritorio para escritura y lectura de obras literarias, parte del ecosistema **Lorkhan**. Funciona **100% en local**: tus obras, capítulos, fichas y ajustes se guardan en tu equipo, sin cuentas ni servidores externos.
 
-## Getting Started
+Está construida con [Wails 3](https://v3.wails.io/) (backend en Go, frontend en React + TypeScript).
 
-1. Navigate to your project directory in the terminal.
+## Características
 
-2. To run your application in development mode, use the following command:
+- **Biblioteca**: organiza tus novelas con metadatos (título, autoría, género, sinopsis, estado), portada, búsqueda y filtros por género. Muestra progreso de lectura y permite retomar donde lo dejaste.
+- **Estudio de escritura**: editor por capítulos con formato enriquecido y paginación en vista A4, autoguardado, reorganización/eliminación de capítulos, fichas de obra (biblia: personajes, lugares, acontecimientos, notas) y estadísticas de escritura (palabras, caracteres, actividad diaria, progreso por capítulo).
+- **Lector**: lectura cómoda con preferencias (tamaño, ancho, interlineado, tema), progreso guardado por capítulo/posición, marcadores y navegación por capítulos.
+- **Datos y respaldo**: base SQLite local, copias de seguridad manuales (verificadas, con posibilidad de restaurar conservando el estado previo), exportación/importación de proyectos portables (`.lhx.json`, con capítulos, fichas y portada).
+- **Tema**: claro, oscuro o automático (según el sistema).
+- **API local para agentes (opcional)**: un servicio HTTP en `127.0.0.1` (puerto por defecto `47321`, configurable con `LEXOR_API_PORT`) protegido por token (`X-Lexor-Token`, almacenado en `api-token`) permite a herramientas/agentes leer y escribir obras y capítulos; los cambios se reflejan en la app. Incluye un servidor MCP por stdio: `lorkhanlexor mcp`.
 
-   ```
-   wails3 dev
-   ```
+## Requisitos para compilar
 
-   This will start your application and enable hot-reloading for both frontend and backend changes.
+- [Go](https://go.dev/) (ver versión en `go.mod`)
+- [Node.js](https://nodejs.org/) 22+ y npm
+- [Wails 3 CLI](https://v3.wails.io/) (`wails3`)
+- Dependencias nativas de WebKitGTK/GTK en Linux (según la documentación de Wails para tu distribución)
 
-3. To build your application for production, use:
+## Desarrollo
 
-   ```
-   wails3 build
-   ```
+```bash
+# Instalar dependencias del frontend
+cd frontend && npm ci && cd ..
 
-   This will create a production-ready executable in the `build` directory.
+# Ejecutar en modo desarrollo (hot-reload)
+wails3 dev
+```
 
-## Exploring Wails3 Features
+## Compilación
 
-Now that you have your project set up, it's time to explore the features that Wails3 offers:
+```bash
+# Build de producción (según la plataforma)
+wails3 build
+# o mediante las tareas incluidas
+wails3 task build
+```
 
-1. **Check out the examples**: The best way to learn is by example. Visit the `examples` directory in the `v3/examples` directory to see various sample applications.
+Para generar artefactos empaquetados según plataforma, revisa las tareas en `Taskfile.yml` y `build/`.
 
-2. **Run an example**: To run any of the examples, navigate to the example's directory and use:
+## Verificación
 
-   ```
-   go run .
-   ```
+```bash
+go vet -tags gtk3 ./...
+go test -tags gtk3 ./...
+cd frontend && npm ci && npm run build
+```
 
-   Note: Some examples may be under development during the alpha phase.
+## Datos locales
 
-3. **Explore the documentation**: Visit the [Wails3 documentation](https://v3.wails.io/) for in-depth guides and API references.
+Por defecto la aplicación guarda sus datos en el directorio de datos del usuario (p. ej. en Linux: `~/.local/share/Lorkhan Lexor/`):
 
-4. **Join the community**: Have questions or want to share your progress? Join the [Wails Discord](https://discord.gg/JDdSxwjhGf) or visit the [Wails discussions on GitHub](https://github.com/wailsapp/wails/discussions).
+- `lexor.db`: base de datos SQLite con tus obras y contenido.
+- `api-token`: token de la API local de agentes (permisos restringidos).
+- `backups/`: copias de seguridad manuales.
 
-## Project Structure
+Estos archivos son locales y **no deben** incluirse en el repositorio.
 
-Take a moment to familiarize yourself with your project structure:
+## Estructura del proyecto
 
-- `frontend/`: Contains your frontend code (HTML, CSS, JavaScript/TypeScript)
-- `main.go`: The entry point of your Go backend
-- `app.go`: Define your application structure and methods here
-- `wails.json`: Configuration file for your Wails project
+- `main.go`: punto de entrada, ventana, menú y ciclo de vida (cierre con guardado pendiente).
+- `internal/`: lógica de dominio y persistencia (`store`, `models`, `services`, `api`, `mcp`, utilidades).
+- `frontend/`: interfaz (React/TypeScript/Vite) y bindings generados.
+- `build/`: configuración y recursos de empaquetado por plataforma.
 
-## Next Steps
+## Licencia
 
-1. Modify the frontend in the `frontend/` directory to create your desired UI.
-2. Add backend functionality in `main.go`.
-3. Use `wails3 dev` to see your changes in real-time.
-4. When ready, build your application with `wails3 build`.
-
-Happy coding with Wails3! If you encounter any issues or have questions, don't hesitate to consult the documentation or reach out to the Wails community.
+Distribuido bajo la licencia MIT. Ver [LICENSE](LICENSE) para más información.
