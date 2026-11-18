@@ -580,6 +580,7 @@ textarea { resize: vertical; min-height: 76px; }
   position: relative;
   counter-increment: page-num;
   width: min(210mm, 100%);
+  min-height: 297mm;
   height: 297mm;
   margin: 0 auto 26px;
   padding: var(--page-pad);

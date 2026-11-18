@@ -281,6 +281,9 @@ export default function Editor({ novelId }: { novelId: number }) {
     const key = `${current.id}:${current.updatedAt}:${current.content.length}`;
     if (surface.dataset.loadedKey === key) return;
     if (dirtyRef.current) return;
+    if (!surface.dataset.placeholder) {
+      surface.dataset.placeholder = "Empieza a escribir tu historia…";
+    }
     paginate(surface, parseBlocks(current.content));
     surface.dataset.loadedKey = key;
     surface.dataset.chapterId = String(current.id);

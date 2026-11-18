@@ -93,7 +93,9 @@ function pageContentHeight(page: HTMLElement): number {
   const style = getComputedStyle(page);
   const padTop = parseFloat(style.paddingTop) || 0;
   const padBottom = parseFloat(style.paddingBottom) || 0;
-  return page.getBoundingClientRect().height - padTop - padBottom;
+  const rect = page.getBoundingClientRect();
+  const height = rect.height || page.offsetHeight || page.clientHeight;
+  return height - padTop - padBottom;
 }
 
 /** Height of the blocks currently inside a page, including their margins. */
@@ -121,11 +123,13 @@ function createPage(stack: HTMLElement): HTMLElement {
  * references (and therefore caret restoration) stay valid.
  */
 export function paginate(stack: HTMLElement, blocks: Node[]): void {
+  const source = blocks.length > 0 ? blocks : [emptyParagraph()];
   stack.textContent = "";
   let page = createPage(stack);
-  const maxContent = Math.max(240, pageContentHeight(page));
+  let maxContent = pageContentHeight(page);
+  if (!Number.isFinite(maxContent) || maxContent <= 0) maxContent = 900;
 
-  for (const block of blocks) {
+  for (const block of source) {
     page.appendChild(block);
     if (page.children.length > 1 && blocksHeight(page) > maxContent) {
       page.removeChild(block);
@@ -136,6 +140,9 @@ export function paginate(stack: HTMLElement, blocks: Node[]): void {
       // let the page grow instead of clipping its content.
       page.style.height = "auto";
     }
+  }
+  if (stack.querySelectorAll(".a4-page").length === 0) {
+    createPage(stack);
   }
   updateEmptyState(stack);
 }
