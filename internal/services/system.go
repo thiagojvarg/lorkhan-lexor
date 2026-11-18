@@ -142,7 +142,7 @@ func (s *SystemService) GetAppInfo() (models.AppInfo, error) {
 		return models.AppInfo{}, err
 	}
 	return models.AppInfo{
-		Version:      "1.1.7",
+		Version:      "1.1.8",
 		DataPath:     DataHome(),
 		DatabasePath: s.store.DatabasePath(),
 		DatabaseSize: s.store.DatabaseSize(),

@@ -889,3 +889,78 @@ func TestLibraryCounts(t *testing.T) {
 		t.Errorf("counts = novels:%d chapters:%d words:%d", novels, chaptersCount, words)
 	}
 }
+
+func TestDeleteChapterBeforeProgressUpdatesPosition(t *testing.T) {
+	s := newTestStore(t)
+	n := mustCreateNovel(t, s, "Novela")
+	first, _ := s.ListChapters(n.ID)
+	second, _ := s.CreateChapter(n.ID, "Segundo")
+	third, _ := s.CreateChapter(n.ID, "Tercero")
+
+	if _, err := s.SaveProgress(n.ID, third.ID, 0.7); err != nil {
+		t.Fatal(err)
+	}
+	before, err := s.GetProgress(n.ID)
+	if err != nil || !before.Has || before.ChapterPosition != 2 {
+		t.Fatalf("before progress = %+v, %v", before, err)
+	}
+
+	if err := s.DeleteChapter(first[0].ID); err != nil {
+		t.Fatalf("DeleteChapter: %v", err)
+	}
+
+	progress, err := s.GetProgress(n.ID)
+	if err != nil {
+		t.Fatalf("GetProgress: %v", err)
+	}
+	if !progress.Has || progress.ChapterID != third.ID || progress.ChapterPosition != 1 {
+		t.Fatalf("progress = %+v, want chapter %d pos 1", progress, third.ID)
+	}
+	if progress.Ratio != before.Ratio || progress.Completed != before.Completed || progress.UpdatedAt != before.UpdatedAt {
+		t.Fatalf("progress metadata changed: before=%+v after=%+v", before, progress)
+	}
+
+	chapters, _ := s.ListChapters(n.ID)
+	if len(chapters) != 2 || chapters[0].ID != second.ID || chapters[1].ID != third.ID {
+		t.Fatalf("chapters = %+v", chapters)
+	}
+	assertChapterPositions(t, chapters)
+}
+
+
+func TestDeleteChapterAfterProgressKeepsPosition(t *testing.T) {
+	s := newTestStore(t)
+	n := mustCreateNovel(t, s, "Novela")
+	first, _ := s.ListChapters(n.ID)
+	second, _ := s.CreateChapter(n.ID, "Segundo")
+	third, _ := s.CreateChapter(n.ID, "Tercero")
+
+	if _, err := s.SaveProgress(n.ID, second.ID, 0.4); err != nil {
+		t.Fatal(err)
+	}
+	before, err := s.GetProgress(n.ID)
+	if err != nil || !before.Has || before.ChapterPosition != 1 {
+		t.Fatalf("before progress = %+v, %v", before, err)
+	}
+
+	if err := s.DeleteChapter(third.ID); err != nil {
+		t.Fatalf("DeleteChapter: %v", err)
+	}
+
+	progress, err := s.GetProgress(n.ID)
+	if err != nil {
+		t.Fatalf("GetProgress: %v", err)
+	}
+	if !progress.Has || progress.ChapterID != second.ID || progress.ChapterPosition != 1 {
+		t.Fatalf("progress = %+v, want chapter %d pos 1", progress, second.ID)
+	}
+	if progress.Ratio != before.Ratio || progress.Completed != before.Completed || progress.UpdatedAt != before.UpdatedAt {
+		t.Fatalf("progress metadata changed: before=%+v after=%+v", before, progress)
+	}
+
+	chapters, _ := s.ListChapters(n.ID)
+	if len(chapters) != 2 || chapters[0].ID != first[0].ID || chapters[1].ID != second.ID {
+		t.Fatalf("chapters = %+v", chapters)
+	}
+	assertChapterPositions(t, chapters)
+}

@@ -371,7 +371,8 @@ func (s *Store) DeleteChapter(id int64) error {
 	// Read progress before deleting the chapter (cascade would remove it).
 	var progressChapter int64
 	err = tx.QueryRow(`SELECT chapter_id FROM reading_progress WHERE novel_id = ?`, novelID).Scan(&progressChapter)
-	repointProgress := err == nil && progressChapter == id
+	hasProgress := err == nil
+	repointProgress := hasProgress && progressChapter == id
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -419,6 +420,21 @@ func (s *Store) DeleteChapter(id int64) error {
 			VALUES (?, ?, ?, 0, 0, ?)
 			ON CONFLICT(novel_id) DO UPDATE SET chapter_id = excluded.chapter_id, chapter_position = excluded.chapter_position, ratio = 0, completed = 0, updated_at = excluded.updated_at`,
 			novelID, nextID, nextPos, now()); err != nil {
+			return err
+		}
+	} else if hasProgress && !repointProgress {
+		// Progress points to a surviving chapter: keep chapter_id, ratio and
+		// completed, but refresh chapter_position to its real position after
+		// compaction without touching updated_at.
+		var realPos int
+		err = tx.QueryRow(`SELECT position FROM chapters WHERE id = ?`, progressChapter).Scan(&realPos)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE reading_progress SET chapter_position = ? WHERE novel_id = ?`, realPos, novelID); err != nil {
 			return err
 		}
 	}
