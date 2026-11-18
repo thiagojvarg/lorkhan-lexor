@@ -16,7 +16,7 @@ release: "1"
 
 contents:
   - src: "./bin/lorkhanlexor"
-    dst: "/usr/local/bin/lorkhanlexor"
+    dst: "/usr/bin/lorkhanlexor"
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/128x128/apps/lorkhanlexor.png"
   - src: "./build/linux/lorkhanlexor.desktop"
