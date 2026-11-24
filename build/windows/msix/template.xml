@@ -10,24 +10,24 @@
     <Installer
         Path="lorkhanlexor"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\Lorkhan Lexor">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="Lorkhan Lexor"
+        PackageDisplayName="Lorkhan Lexor"
+        PublisherName="CN=Lorkhan"
+        PublisherDisplayName="Lorkhan"
         Version="1.1.10.0"
-        PackageDescription="A lorkhanlexor application">
+        PackageDescription="Plataforma local de escritura y lectura literaria">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
         </Capabilities>
         <Applications>
             <Application
-                Id="com.example.lorkhanlexor"
-                Description="A lorkhanlexor application"
-                DisplayName="My Product"
+                Id="com.lorkhan.lexor"
+                Description="Plataforma local de escritura y lectura literaria"
+                DisplayName="Lorkhan Lexor"
                 ExecutableName="lorkhanlexor"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,9 +41,9 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
-            <Description>A lorkhanlexor application</Description>
+            <DisplayName>Lorkhan Lexor</DisplayName>
+            <PublisherDisplayName>Lorkhan</PublisherDisplayName>
+            <Description>Plataforma local de escritura y lectura literaria</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>

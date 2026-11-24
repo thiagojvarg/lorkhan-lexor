@@ -8,15 +8,15 @@
   IgnorableNamespaces="uap3">
   
   <Identity 
-    Name="com.example.lorkhanlexor"
-    Publisher="CN=My Company"
+    Name="com.lorkhan.lexor"
+    Publisher="CN=Lorkhan"
     Version="1.1.10.0" 
     ProcessorArchitecture="x64" />
   
   <Properties>
-    <DisplayName>My Product</DisplayName>
-    <PublisherDisplayName>My Company</PublisherDisplayName>
-    <Description>A lorkhanlexor application</Description>
+    <DisplayName>Lorkhan Lexor</DisplayName>
+    <PublisherDisplayName>Lorkhan</PublisherDisplayName>
+    <Description>Plataforma local de escritura y lectura literaria</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   
@@ -29,10 +29,10 @@
   </Resources>
   
   <Applications>
-    <Application Id="com.example.lorkhanlexor" Executable="lorkhanlexor" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="com.lorkhan.lexor" Executable="lorkhanlexor" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="My Product"
-        Description="A lorkhanlexor application"
+        DisplayName="Lorkhan Lexor"
+        Description="Plataforma local de escritura y lectura literaria"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

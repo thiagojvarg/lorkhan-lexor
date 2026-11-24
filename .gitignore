@@ -1,11 +1,71 @@
-.task
-bin
-frontend/dist
-frontend/node_modules
-build/linux/appimage/build
+# Build outputs
+bin/
+frontend/dist/*
+!frontend/dist/index.html
+!frontend/dist/.gitkeep
+frontend/node_modules/
+.task/
+.wails/
+
+# Local configs / machine data
+opencode.json
+.commandcode/
+COMANDOS.md
+.env
+.env.*
+!.env.example
+api-token
+
+# SQLite databases and sidecar files (WAL / SHM / journal)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Backups and exported projects
+backup/
+backups/
+*.lhx.json
+
+# Keys and signing material
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+AuthKey_*.p8
+
+# Packaging artifacts
+build/linux/appimage/build/
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 # Mobile generated (per-machine; overlays hold absolute paths)
 build/ios/xcode/overlay.json
 build/ios/xcode/gen/
 build/android/overlay.json
 build/android/gen/
+
+# IDE / editor local config
+.idea/
+.vscode/
+
+# Temporary files, logs and OS files
+*.log
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

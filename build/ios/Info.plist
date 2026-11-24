@@ -5,11 +5,11 @@
     <key>CFBundleExecutable</key>
     <string>lorkhanlexor</string>
     <key>CFBundleIdentifier</key>
-    <string>com.example.lorkhanlexor</string>
+    <string>com.lorkhan.lexor</string>
     <key>CFBundleName</key>
-    <string>My Product</string>
+    <string>Lorkhan Lexor</string>
     <key>CFBundleDisplayName</key>
-    <string>My Product</string>
+    <string>Lorkhan Lexor</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -49,11 +49,11 @@
     
     
     <key>NSHumanReadableCopyright</key>
-    <string>© 2026, My Company</string>
+    <string>© 2026, Lorkhan</string>
     
     
     <key>CFBundleGetInfoString</key>
-    <string>This is a comment</string>
+    <string>Lorkhan Lexor — ecosistema Lorkhan</string>
     
     <!--
       Privacy usage descriptions. iOS hard-crashes (and the App Store rejects the

@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A lorkhanlexor application
+Name=Lorkhan Lexor
+Comment=Estudio de escritura y biblioteca de lectura, 100% local
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/lorkhanlexor %u
+Exec=/usr/bin/lorkhanlexor %u
 Terminal=false
 Type=Application
 Icon=lorkhanlexor
-Categories=Utility;
+Categories=Office;WordProcessor;
 StartupWMClass=lorkhanlexor
 
  

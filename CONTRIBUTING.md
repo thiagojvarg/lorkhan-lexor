@@ -12,8 +12,8 @@ Gracias por tu interés en contribuir.
 ## Configuración local
 
 ```bash
-git clone <url-del-repo>
-cd Lorkhan-Lexor-public # o el nombre del repo
+git clone https://github.com/thiagojvarg/lorkhan-lexor.git
+cd lorkhan-lexor
 cd frontend && npm ci && cd ..
 ```
 
