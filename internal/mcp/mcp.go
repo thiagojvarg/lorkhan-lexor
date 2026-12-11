@@ -108,7 +108,7 @@ func (s *server) handle(req request) *response {
 		return ok(map[string]any{
 			"protocolVersion": params.ProtocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "lorkhan-lexor", "version": "1.1.11"},
+			"serverInfo":      map[string]any{"name": "lorkhan-lexor", "version": "1.1.12"},
 		})
 	case "notifications/initialized", "notifications/cancelled":
 		return nil

@@ -220,7 +220,7 @@ func (s *Server) handleEstado(w http.ResponseWriter, _ *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"app":     "Lorkhan Lexor",
-		"version": "1.1.11",
+		"version": "1.1.12",
 		"novels":  stats.Novels,
 		"chapters": stats.Chapters,
 		"words":   stats.Words,

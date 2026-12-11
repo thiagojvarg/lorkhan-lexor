@@ -165,7 +165,7 @@ func setupNativeMenu(app *application.App) {
 	helpMenu.Add("Acerca de Lorkhan Lexor").OnClick(func(ctx *application.Context) {
 		app.Dialog.Info().
 			SetTitle("Lorkhan Lexor").
-			SetMessage("Lorkhan Lexor 1.1.11 — ecosistema Lorkhan.\nEstudio de escritura y biblioteca de lectura, 100% local.").
+			SetMessage("Lorkhan Lexor 1.1.12 — ecosistema Lorkhan.\nEstudio de escritura y biblioteca de lectura, 100% local.").
 			Show()
 	})
 	app.Menu.SetApplicationMenu(menu)

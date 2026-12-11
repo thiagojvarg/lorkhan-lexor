@@ -22,7 +22,7 @@ Unicode true
 !define INFO_PROJECTNAME    "lorkhanlexor"
 !define INFO_COMPANYNAME    "Lorkhan"
 !define INFO_PRODUCTNAME    "Lorkhan Lexor"
-!define INFO_PRODUCTVERSION "1.1.11"
+!define INFO_PRODUCTVERSION "1.1.12"
 !define INFO_COPYRIGHT      "© 2026, Lorkhan"
 ###
 ## !define PRODUCT_EXECUTABLE  "Application.exe"      # Default "${INFO_PROJECTNAME}.exe"
