@@ -2,6 +2,10 @@
  * Renders chapter HTML safely. Chapter content comes from the local editor,
  * but project files can be imported from anywhere, so anything reaching
  * dangerouslySetInnerHTML goes through this allow list first.
+ *
+ * Remote images (http/https) are never loaded: fetching them would leak the
+ * reader's IP address and reading times to an external server, breaking the
+ * promise that Lexor works 100% locally. Links may still point anywhere.
  */
 
 const ALLOWED_TAGS = new Set([
@@ -22,6 +26,14 @@ function safeUrl(value: string): string | null {
   if (url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:")) {
     return trimmed;
   }
+  if (url.startsWith("#") || url.startsWith("/")) return trimmed;
+  return null;
+}
+
+/** Image sources are restricted to local references; remote URLs are dropped. */
+function safeImgSrc(value: string): string | null {
+  const trimmed = value.trim();
+  const url = trimmed.toLowerCase();
   if (url.startsWith("#") || url.startsWith("/")) return trimmed;
   return null;
 }
@@ -48,7 +60,7 @@ function sanitizeNode(node: Node): Node | null {
     for (const name of allowed) {
       const value = source.getAttribute(name);
       if (!value) continue;
-      const url = safeUrl(value);
+      const url = name === "src" ? safeImgSrc(value) : safeUrl(value);
       if (url) clean.setAttribute(name, url);
     }
     if (tag === "A") clean.setAttribute("rel", "noopener noreferrer");

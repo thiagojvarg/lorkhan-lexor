@@ -9,8 +9,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -185,19 +187,26 @@ func (s *server) dispatch(name string, args map[string]any) (string, error) {
 	}
 }
 
-// escribir_capitulo crea un capítulo (novel_id) o reemplaza uno existente (chapter_id).
+// escribir_capitulo crea un capítulo (novel_id) o reemplaza uno existente
+// (chapter_id). Exige exactamente uno de los dos: enviar ambos podría
+// sobrescribir un capítulo sin querer.
 func (s *server) writeChapter(args map[string]any) (string, error) {
-	if id, ok := args["chapter_id"]; ok && id != nil {
-		chID, err := toInt(id)
+	hasChapter := hasArg(args, "chapter_id")
+	hasNovel := hasArg(args, "novel_id")
+	if hasChapter && hasNovel {
+		return "", fmt.Errorf("indica novel_id (crear) o chapter_id (reemplazar), no ambos")
+	}
+	if hasChapter {
+		chID, err := toInt(args["chapter_id"])
 		if err != nil {
-			return "", fmt.Errorf("chapter_id inválido")
+			return "", fmt.Errorf("chapter_id inválido: %w", err)
 		}
 		return s.do(http.MethodPut, fmt.Sprintf("/v1/capitulos/%d", chID), args)
 	}
-	if id, ok := args["novel_id"]; ok && id != nil {
-		novID, err := toInt(id)
+	if hasNovel {
+		novID, err := toInt(args["novel_id"])
 		if err != nil {
-			return "", fmt.Errorf("novel_id inválido")
+			return "", fmt.Errorf("novel_id inválido: %w", err)
 		}
 		return s.do(http.MethodPost, fmt.Sprintf("/v1/novelas/%d/capitulos", novID), args)
 	}
@@ -249,6 +258,12 @@ func intArg(args map[string]any, key string) (int64, error) {
 	return toInt(v)
 }
 
+// hasArg reports whether the argument is present and not null.
+func hasArg(args map[string]any, key string) bool {
+	v, ok := args[key]
+	return ok && v != nil
+}
+
 // intArgAny acepta varias nombres de argumento (p. ej. id o chapter_id).
 func intArgAny(args map[string]any, keys ...string) (int64, error) {
 	for _, k := range keys {
@@ -259,21 +274,33 @@ func intArgAny(args map[string]any, keys ...string) (int64, error) {
 	return 0, fmt.Errorf("falta %s", keys[0])
 }
 
+// toInt converts an argument into a positive integer id. Fractional numbers
+// (e.g. 1.9) are rejected instead of being silently truncated.
 func toInt(v any) (int64, error) {
+	var id int64
 	switch n := v.(type) {
 	case float64:
-		return int64(n), nil
+		if n != math.Trunc(n) || n < 1 || n >= 1<<63 {
+			return 0, fmt.Errorf("debe ser un entero")
+		}
+		id = int64(n)
 	case int64:
-		return n, nil
+		id = n
 	case int:
-		return int64(n), nil
+		id = int64(n)
 	case string:
-		var id int64
-		_, err := fmt.Sscan(n, &id)
-		return id, err
+		parsed, err := strconv.ParseInt(strings.TrimSpace(n), 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("debe ser un entero")
+		}
+		id = parsed
 	default:
 		return 0, fmt.Errorf("número inválido")
 	}
+	if id <= 0 {
+		return 0, fmt.Errorf("debe ser un entero positivo")
+	}
+	return id, nil
 }
 
 // tools declares the agent-facing surface. Keep descriptions short: every
@@ -288,7 +315,7 @@ func tools() []tool {
 		mk("crear_novela", "Crea una novela. Requiere title.", `{"type":"object","properties":{"title":{"type":"string"},"author":{"type":"string"},"genre":{"type":"string"},"synopsis":{"type":"string"},"status":{"type":"string"}},"required":["title"]}`),
 		mk("obtener_novela", "Datos de una novela y su lista de capítulos (id, título, palabras).", `{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}`),
 		mk("obtener_capitulo", "Lee un capítulo: text (texto plano) y html.", `{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"]}`),
-		mk("escribir_capitulo", "Crea o reemplaza un capítulo. Para crear: novel_id y content (title opcional). Para reemplazar: chapter_id y content (title opcional). format: text|html (por defecto text).", `{"type":"object","properties":{"novel_id":{"type":"integer"},"chapter_id":{"type":"integer"},"title":{"type":"string"},"content":{"type":"string"},"format":{"type":"string","enum":["text","html"]}},"required":["content"],"anyOf":[{"required":["novel_id"]},{"required":["chapter_id"]}]}`),
+		mk("escribir_capitulo", "Crea o reemplaza un capítulo. Indica exactamente uno: novel_id (crear) o chapter_id (reemplazar), junto con content (title opcional). format: text|html (por defecto text).", `{"type":"object","properties":{"novel_id":{"type":"integer"},"chapter_id":{"type":"integer"},"title":{"type":"string"},"content":{"type":"string"},"format":{"type":"string","enum":["text","html"]}},"required":["content"],"oneOf":[{"required":["novel_id"]},{"required":["chapter_id"]}]}`),
 		mk("agregar_texto", "Añade texto al final de un capítulo (text).", `{"type":"object","properties":{"chapter_id":{"type":"integer"},"text":{"type":"string"}},"required":["chapter_id","text"]}`),
 	}
 }

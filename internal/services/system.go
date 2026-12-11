@@ -75,13 +75,14 @@ func NewSystemService(st *store.Store) *SystemService {
 	return &SystemService{store: st}
 }
 
-// GetAgentsInfo reports the agent API state (enabled by default).
+// GetAgentsInfo reports the agent API state (disabled unless the user
+// explicitly enabled it).
 func (s *SystemService) GetAgentsInfo() (AgentsInfo, error) {
 	raw, ok, err := s.store.GetSetting(settingAgents)
 	if err != nil {
 		return AgentsInfo{}, err
 	}
-	enabled := !ok || raw != "0"
+	enabled := ok && raw == "1"
 	info := AgentsInfo{Enabled: enabled, TokenPath: TokenPath()}
 	if agentsCtrl != nil {
 		info.Port = agentsCtrl.Port()

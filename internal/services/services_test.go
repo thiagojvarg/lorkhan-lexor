@@ -143,3 +143,25 @@ func TestCompleteCloseIsSafeWithoutApplication(t *testing.T) {
 		t.Fatalf("CompleteClose: %v", err)
 	}
 }
+
+func TestAgentsDisabledByDefault(t *testing.T) {
+	st := newTestStore(t)
+	svc := NewSystemService(st)
+
+	info, err := svc.GetAgentsInfo()
+	if err != nil {
+		t.Fatalf("GetAgentsInfo: %v", err)
+	}
+	if info.Enabled {
+		t.Error("la API de agentes debe estar desactivada por defecto")
+	}
+
+	on, err := svc.SetAgentsEnabled(true)
+	if err != nil || !on.Enabled {
+		t.Fatalf("SetAgentsEnabled(true) = %+v, %v", on, err)
+	}
+	off, err := svc.SetAgentsEnabled(false)
+	if err != nil || off.Enabled {
+		t.Fatalf("SetAgentsEnabled(false) = %+v, %v", off, err)
+	}
+}

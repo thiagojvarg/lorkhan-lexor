@@ -52,6 +52,7 @@ type Server struct {
 	token   string
 	emit    func(kind string)
 	port    int
+	ln      net.Listener
 }
 
 // NewServer builds the API around the shared store. emit is called after
@@ -87,6 +88,7 @@ func (s *Server) Start() error {
 	if err != nil {
 		return err
 	}
+	s.ln = ln
 	s.srv = &http.Server{Handler: s.handler, ReadHeaderTimeout: 5 * time.Second}
 	srv := s.srv
 	go func() { _ = srv.Serve(ln) }()
@@ -300,17 +302,29 @@ func (s *Server) handleCreateChapter(w http.ResponseWriter, r *http.Request) {
 	if title == "" {
 		title = "Capítulo sin título"
 	}
+	content := ""
+	if strings.TrimSpace(in.Content) != "" {
+		content = convertContent(in.Content, in.Format)
+	}
+	// Validated before creating the chapter so a rejected save can never
+	// leave an empty orphan behind.
+	if len(content) > models.MaxContentBytes {
+		writeErr(w, http.StatusBadRequest, "El capítulo supera el tamaño máximo permitido.")
+		return
+	}
 	chapter, err := s.novels.CreateChapter(novelID, title)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if strings.TrimSpace(in.Content) != "" {
-		chapter, err = s.novels.UpdateChapter(chapter.ID, chapter.Title, convertContent(in.Content, in.Format))
+	if content != "" {
+		updated, err := s.novels.UpdateChapter(chapter.ID, chapter.Title, content)
 		if err != nil {
+			_ = s.novels.DeleteChapter(chapter.ID)
 			writeErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
+		chapter = updated
 	}
 	if s.emit != nil {
 		s.emit("capitulo")
