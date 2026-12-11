@@ -33,8 +33,12 @@ function safeUrl(value: string): string | null {
 /** Image sources are restricted to local references; remote URLs are dropped. */
 function safeImgSrc(value: string): string | null {
   const trimmed = value.trim();
-  const url = trimmed.toLowerCase();
-  if (url.startsWith("#") || url.startsWith("/")) return trimmed;
+  // URL parsers strip tabs/newlines and turn "\" into "/", so "/\host" or
+  // "/<tab>/host" resolve as protocol-relative remote URLs. Check the
+  // normalized form so those variants cannot slip through as "local" paths.
+  const normalized = trimmed.replace(/[\t\n\r]/g, "").replace(/\\/g, "/").toLowerCase();
+  if (normalized.startsWith("//")) return null;
+  if (normalized.startsWith("#") || normalized.startsWith("/")) return trimmed;
   return null;
 }
 
