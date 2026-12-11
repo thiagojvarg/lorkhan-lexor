@@ -50,7 +50,8 @@ export function ExportNovel(novelID: number): $CancellablePromise<models$0.Expor
 }
 
 /**
- * GetAgentsInfo reports the agent API state (enabled by default).
+ * GetAgentsInfo reports the agent API state (disabled unless the user
+ * explicitly enabled it).
  */
 export function GetAgentsInfo(): $CancellablePromise<$models.AgentsInfo> {
     return $Call.ByID(4238936065);

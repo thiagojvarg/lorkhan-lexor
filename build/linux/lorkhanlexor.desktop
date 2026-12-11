@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Lorkhan Lexor
-Comment=Estudio de escritura y biblioteca de lectura, 100% local
 Exec=lorkhanlexor
 Icon=lorkhanlexor
 Categories=Office;WordProcessor;
+Comment=Estudio de escritura y biblioteca de lectura, 100% local
 Terminal=false
 Keywords=escritura;novela;lectura;editor;libro;
 Version=1.0
