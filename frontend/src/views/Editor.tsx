@@ -58,6 +58,8 @@ export default function Editor({ novelId }: { novelId: number }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const dirtyRef = useRef(false);
   const repaginateTimer = useRef<number | undefined>(undefined);
+  const commitTimer = useRef<number | undefined>(undefined);
+  const commitSurfaceRef = useRef<() => void>(() => {});
   const currentRef = useRef(current);
   currentRef.current = current;
   const chaptersRef = useRef(chapters);
@@ -164,6 +166,9 @@ export default function Editor({ novelId }: { novelId: number }) {
   // ---------- autosave ----------
 
   const saveCurrent = useCallback(async (): Promise<boolean> => {
+    // Flush any pending debounced serialization first so a save never stores
+    // stale text (e.g. right after typing and closing the window).
+    commitSurfaceRef.current();
     const active = currentRef.current;
     if (!active || !dirtyRef.current) return true;
     const contentToSave = active.content;
@@ -177,6 +182,12 @@ export default function Editor({ novelId }: { novelId: number }) {
       if (!stillDirty && now && now.id === active.id) {
         dirtyRef.current = false;
         setSaveState("saved");
+        // The surface already shows the saved content: mark it as loaded so the
+        // render effect does not rebuild and re-paginate the whole chapter after
+        // every autosave (that double work froze the editor on long chapters).
+        if (surfaceRef.current) {
+          surfaceRef.current.dataset.loadedKey = `${updated.id}:${updated.updatedAt}:${contentToSave.length}`;
+        }
         setCurrent((cur) =>
           cur && cur.id === updated.id ? { ...cur, updatedAt: updated.updatedAt } : cur
         );
@@ -232,6 +243,7 @@ export default function Editor({ novelId }: { novelId: number }) {
   useEffect(() => {
     return () => {
       if (repaginateTimer.current !== undefined) window.clearTimeout(repaginateTimer.current);
+      if (commitTimer.current !== undefined) window.clearTimeout(commitTimer.current);
       if (dirtyRef.current) {
         void saveCurrentRef.current();
       }
@@ -253,17 +265,39 @@ export default function Editor({ novelId }: { novelId: number }) {
     }, 140);
   }, []);
 
-  const applySurfaceChange = useCallback(() => {
+  // Serializes the surface DOM into state. Kept off the per-keystroke path:
+  // typing schedules a short debounce and saves flush it synchronously, so the
+  // full-document serialization runs on typing pauses instead of per key.
+  const commitSurface = useCallback(() => {
+    if (commitTimer.current !== undefined) {
+      window.clearTimeout(commitTimer.current);
+      commitTimer.current = undefined;
+    }
     const surface = surfaceRef.current;
     const active = currentRef.current;
     if (!surface || !active) return;
     const content = getBlocksHtml(surface);
     if (content === active.content) return;
     dirtyRef.current = true;
-    setSaveState("dirty");
-    setCurrent({ ...active, content });
+    const next = { ...active, content };
+    // Keep the ref in sync so a save that runs before the re-render sees the
+    // just-committed content instead of the previous state.
+    currentRef.current = next;
+    setCurrent(next);
     scheduleRepaginate();
   }, [scheduleRepaginate]);
+
+  const applySurfaceChange = useCallback(() => {
+    dirtyRef.current = true;
+    setSaveState("dirty");
+    if (commitTimer.current !== undefined) window.clearTimeout(commitTimer.current);
+    commitTimer.current = window.setTimeout(() => {
+      commitTimer.current = undefined;
+      commitSurface();
+    }, 250);
+  }, [commitSurface]);
+
+  commitSurfaceRef.current = commitSurface;
 
   const setChapterTitle = useCallback((title: string) => {
     const active = currentRef.current;
@@ -369,11 +403,16 @@ export default function Editor({ novelId }: { novelId: number }) {
     [entities, entityKind]
   );
 
-  if (!novel) return <Loading text="Abriendo la obra…" />;
+  // Word/character counts for the footer. Memoized on the committed content so
+  // typing never recomputes them: they run when the content state changes,
+  // not on every keystroke.
+  const liveStats = useMemo(() => {
+    const plain = current ? stripHtml(current.content) : "";
+    return { words: countWords(plain), chars: countCharacters(plain) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.content]);
 
-  const livePlain = current ? stripHtml(current.content) : "";
-  const liveWords = countWords(livePlain);
-  const liveChars = countCharacters(livePlain);
+  if (!novel) return <Loading text="Abriendo la obra…" />;
 
   return (
     <div className="studio-layout">
@@ -551,7 +590,7 @@ export default function Editor({ novelId }: { novelId: number }) {
           )}
           {current && (
             <div className="editor-footer">
-              <span>{formatWords(liveWords)} · {formatNumber(liveChars)} caracteres</span>
+              <span>{formatWords(liveStats.words)} · {formatNumber(liveStats.chars)} caracteres</span>
               <span>{novel.title}</span>
             </div>
           )}

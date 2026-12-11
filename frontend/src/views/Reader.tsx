@@ -453,21 +453,46 @@ export default function Reader({ novelId, chapterID }: { novelId: number; chapte
             <button className="btn" disabled={!prev} onClick={() => prev && goToChapter(prev)}>
               ← {prev ? prev.title : "Inicio"}
             </button>
-            <button
-              className="btn btn-danger"
-              onClick={async () => {
-                const ok = await confirm(
-                  "¿Marcar esta obra como leída? El progreso se guardará al final del último capítulo.",
-                  "Obra completada"
-                );
-                if (!ok) return;
-                const last = chapters[chapters.length - 1];
-                await goToChapter(last);
-                await persistProgress(last.id, 1);
-              }}
-            >
-              Marcar como leída
-            </button>
+            {next ? (
+              <button
+                className="btn"
+                onClick={async () => {
+                  try {
+                    await goToChapter(next);
+                    // The read mark is the reading progress itself (it does not
+                    // appear in the bookmarks list): it lands at the start of
+                    // the next chapter.
+                    const saved = await ReaderService.SaveProgress(novelId, next.id, 0);
+                    setProgress(saved);
+                    toast(`Capítulo marcado como leído. Tu marca quedó al inicio de «${next.title}».`, "success");
+                  } catch (err) {
+                    toast("No se pudo marcar el capítulo: " + errorMessage(err), "error");
+                  }
+                }}
+              >
+                Marcar capítulo como leído
+              </button>
+            ) : (
+              <button
+                className="btn btn-danger"
+                onClick={async () => {
+                  const ok = await confirm(
+                    "¿Marcar esta obra como leída? El progreso se guardará al final del último capítulo.",
+                    "Obra completada"
+                  );
+                  if (!ok) return;
+                  try {
+                    const saved = await ReaderService.SaveProgress(novelId, chapter.id, 1);
+                    setProgress(saved);
+                    toast("Obra marcada como leída.", "success");
+                  } catch (err) {
+                    toast("No se pudo marcar la obra: " + errorMessage(err), "error");
+                  }
+                }}
+              >
+                Marcar obra como leída
+              </button>
+            )}
             <button className="btn btn-primary" disabled={!next} onClick={() => next && goToChapter(next)}>
               {next ? next.title : "Final"} →
             </button>

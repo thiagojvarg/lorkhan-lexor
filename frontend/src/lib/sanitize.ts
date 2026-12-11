@@ -5,7 +5,7 @@
  */
 
 const ALLOWED_TAGS = new Set([
-  "P", "BR", "STRONG", "B", "EM", "I", "U", "S", "SPAN",
+  "P", "BR", "STRONG", "B", "EM", "I", "U", "S", "SPAN", "DIV",
   "H1", "H2", "H3", "H4", "BLOCKQUOTE", "UL", "OL", "LI",
   "A", "IMG", "HR", "FIGURE", "FIGCAPTION", "CODE", "PRE",
 ]);

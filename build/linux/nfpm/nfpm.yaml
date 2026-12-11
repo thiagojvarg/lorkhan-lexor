@@ -4,7 +4,7 @@
 name: "lorkhanlexor"
 arch: ${GOARCH}
 platform: "linux"
-version: "1.1.10"
+version: "1.1.11"
 section: "utils"
 priority: "optional"
 maintainer: "thiagojvarg (Thiago Joel Velozo) <thiagojvarg@users.noreply.github.com>"

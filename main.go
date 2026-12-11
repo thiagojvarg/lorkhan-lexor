@@ -49,6 +49,7 @@ func main() {
 	}
 
 	var closeState atomic.Int32
+	var flushFailures atomic.Int32
 	var mainWindow *application.WebviewWindow
 	systemService := services.NewSystemService(st)
 
@@ -113,7 +114,9 @@ func main() {
 	// The frontend flushes pending edits, then confirms with CompleteClose.
 	// If the frontend does not confirm in time, reset the handshake so the
 	// user can retry closing after fixing any save issue instead of forcing a
-	// close that could lose unsaved changes.
+	// close that could lose unsaved changes. When the render process is gone
+	// no confirmation can ever arrive, so after two failed flush attempts the
+	// close is honoured instead of leaving an un-closable window.
 	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if closeState.Load() >= closeReady {
 			return // All pending work is done: allow the real close.
@@ -123,7 +126,14 @@ func main() {
 			app.Event.Emit("app:flush", "close")
 			go func() {
 				time.Sleep(5 * time.Second)
-				closeState.CompareAndSwap(closeFlushing, closeIdle)
+				if closeState.CompareAndSwap(closeFlushing, closeIdle) {
+					if flushFailures.Add(1) >= 2 {
+						closeState.Store(closeReady)
+						if mainWindow != nil {
+							mainWindow.Close()
+						}
+					}
+				}
 			}()
 		}
 	})
@@ -155,7 +165,7 @@ func setupNativeMenu(app *application.App) {
 	helpMenu.Add("Acerca de Lorkhan Lexor").OnClick(func(ctx *application.Context) {
 		app.Dialog.Info().
 			SetTitle("Lorkhan Lexor").
-			SetMessage("Lorkhan Lexor 1.1.10 — ecosistema Lorkhan.\nEstudio de escritura y biblioteca de lectura, 100% local.").
+			SetMessage("Lorkhan Lexor 1.1.11 — ecosistema Lorkhan.\nEstudio de escritura y biblioteca de lectura, 100% local.").
 			Show()
 	})
 	app.Menu.SetApplicationMenu(menu)

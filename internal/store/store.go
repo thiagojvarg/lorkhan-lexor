@@ -86,9 +86,11 @@ func (s *Store) reopenLocked() error {
 		if err != nil {
 			return fmt.Errorf("no se pudo abrir la base de datos: %w", err)
 		}
-		// A single writer connection keeps SQLite behaviour predictable and
-		// avoids SQLITE_BUSY errors between the autosave and UI operations.
-		db.SetMaxOpenConns(1)
+		// A small pool gives the autosave write its own connection while the
+		// reads from the 5s poll, the statistics and the agent API run on the
+		// others; WAL mode plus busy_timeout serialise the writers safely.
+		db.SetMaxOpenConns(4)
+		db.SetMaxIdleConns(4)
 		if pingErr := db.Ping(); pingErr == nil {
 			break
 		} else {

@@ -98,15 +98,12 @@ function pageContentHeight(page: HTMLElement): number {
   return height - padTop - padBottom;
 }
 
-/** Height of the blocks currently inside a page, including their margins. */
-function blocksHeight(page: HTMLElement): number {
-  let height = 0;
-  for (const child of Array.from(page.children)) {
-    const el = child as HTMLElement;
-    const style = getComputedStyle(el);
-    height += el.offsetHeight + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
-  }
-  return height;
+/** Height of a single block including its vertical margins. */
+function blockHeight(node: Node): number {
+  if (node.nodeType !== Node.ELEMENT_NODE) return 0;
+  const el = node as HTMLElement;
+  const style = getComputedStyle(el);
+  return el.offsetHeight + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
 }
 
 function createPage(stack: HTMLElement): HTMLElement {
@@ -121,21 +118,32 @@ function createPage(stack: HTMLElement): HTMLElement {
  * Rebuilds the page stack from the given blocks, filling each A4 page until
  * the content height is reached. Blocks are moved, never cloned, so DOM node
  * references (and therefore caret restoration) stay valid.
+ *
+ * Every block is measured once in a single batched pass (all appends first,
+ * then one read pass) and the pages are filled with plain arithmetic.
+ * Re-measuring the whole page after each insertion forces a synchronous
+ * layout per block, which froze the editor on long chapters.
  */
 export function paginate(stack: HTMLElement, blocks: Node[]): void {
   const source = blocks.length > 0 ? blocks : [emptyParagraph()];
   stack.textContent = "";
-  let page = createPage(stack);
-  let maxContent = pageContentHeight(page);
+  const first = createPage(stack);
+
+  for (const block of source) first.appendChild(block);
+  const heights = source.map(blockHeight);
+  let maxContent = pageContentHeight(first);
   if (!Number.isFinite(maxContent) || maxContent <= 0) maxContent = 900;
 
-  for (const block of source) {
-    page.appendChild(block);
-    if (page.children.length > 1 && blocksHeight(page) > maxContent) {
-      page.removeChild(block);
+  let page = first;
+  let used = 0;
+  for (let i = 0; i < source.length; i++) {
+    if (page.children.length > 0 && used + heights[i] > maxContent) {
       page = createPage(stack);
-      page.appendChild(block);
-    } else if (page.children.length === 1 && blocksHeight(page) > maxContent) {
+      used = 0;
+    }
+    page.appendChild(source[i]);
+    used += heights[i];
+    if (page.children.length === 1 && heights[i] > maxContent) {
       // A single block taller than A4 (e.g. a big image) cannot be split:
       // let the page grow instead of clipping its content.
       page.style.height = "auto";
