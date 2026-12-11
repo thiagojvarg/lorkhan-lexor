@@ -1,7 +1,8 @@
 {
-  "name": "react-ts-latest",
+  "name": "lorkhan-lexor",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.1.11",
+  "description": "Estudio de escritura y lector de obras literarias, 100% en local.",
   "type": "module",
   "scripts": {
     "dev": "vite",
